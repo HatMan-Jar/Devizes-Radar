@@ -1,0 +1,3004 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Devizes Live Airspace Radar | Wiltshire ADS-B Tracker</title>
+    <style>
+        /* =====================================================================
+           1. DESIGN TOKENS & BASE RESET (100% Self-Contained, Zero CDN Required)
+           ===================================================================== */
+        :root {
+            --bg-main: #060B14;
+            --bg-panel: #0D1522;
+            --bg-card: #131E31;
+            --bg-input: #080E1A;
+            --border-subtle: #1E2D47;
+            --border-bright: #334155;
+            --text-primary: #F8FAFC;
+            --text-secondary: #CBD5E1;
+            --text-muted: #94A3B8;
+            --text-dim: #64748B;
+            --accent-emerald: #10B981;
+            --accent-emerald-soft: rgba(16, 185, 129, 0.16);
+            --accent-cyan: #06B6D4;
+            --accent-amber: #F59E0B;
+        html {
+            box-sizing: border-box;
+            overflow-x: clip;
+            max-width: 100%;
+        }
+
+        *, *::before, *::after {
+            box-sizing: border-box;
+            min-width: 0;
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-primary);
+            font-family: var(--font-sans);
+            line-height: 1.45;
+            min-height: 100vh;
+            width: 100%;
+            max-width: 100%;
+            display: flex;
+            flex-direction: column;
+            overflow-x: clip;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Custom Scrollbars */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: var(--bg-panel);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--border-subtle);
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--border-bright);
+        }
+
+        /* =====================================================================
+           2. HEADER & TELEMETRY STATUS BAR
+           ===================================================================== */
+        header {
+            background: rgba(13, 21, 34, 0.94);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border-subtle);
+            position: sticky;
+            top: 0;
+            z-index: 40;
+        }
+
+        .header-inner {
+            max-width: 1600px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 12px 20px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex: 1 1 260px;
+            max-width: 100%;
+        }
+
+        .brand > div:last-child {
+            flex: 1 1 0;
+            max-width: 100%;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            background: rgba(16, 185, 129, 0.12);
+            border: 1px solid rgba(16, 185, 129, 0.35);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--accent-emerald);
+            flex-shrink: 0;
+        }
+
+        .brand-title-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .brand-title {
+            font-size: 1.05rem;
+            font-weight: 700;
+            letter-spacing: -0.01em;
+            color: #FFFFFF;
+            overflow-wrap: anywhere;
+            word-break: break-word;
+        }
+
+        .brand-title span {
+            color: var(--accent-emerald);
+        }
+
+        .coord-pill {
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            padding: 2px 7px;
+            border-radius: 5px;
+            background: #162236;
+            color: var(--text-secondary);
+            border: 1px solid var(--border-subtle);
+            max-width: 100%;
+            overflow-wrap: anywhere;
+        }
+
+        .brand-sub {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            overflow-wrap: anywhere;
+            word-break: break-word;
+        }
+
+        .header-controls {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+            max-width: 100%;
+        }
+
+        /* Status Pill */
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 11px;
+            border-radius: 8px;
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            font-weight: 600;
+            border: 1px solid rgba(16, 185, 129, 0.35);
+            background: rgba(16, 185, 129, 0.12);
+            color: #6EE7B7;
+            max-width: 100%;
+            overflow-wrap: anywhere;
+            word-break: break-word;
+        }
+
+        .brand-title span {
+            color: var(--accent-emerald);
+        }
+
+        .coord-pill {
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            padding: 2px 7px;
+            border-radius: 5px;
+            background: #162236;
+            color: var(--text-secondary);
+            border: 1px solid var(--border-subtle);
+        }
+
+        .brand-sub {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .header-controls {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* Status Pill */
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 11px;
+            border-radius: 8px;
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            font-weight: 600;
+            border: 1px solid rgba(16, 185, 129, 0.35);
+            background: rgba(16, 185, 129, 0.12);
+            color: #6EE7B7;
+        }
+
+        .status-pill.simulated {
+            border-color: rgba(56, 189, 248, 0.35);
+            background: rgba(56, 189, 248, 0.12);
+            color: #7DD3FC;
+        }
+
+        .status-pill.warning {
+            border-color: rgba(245, 158, 11, 0.4);
+            background: rgba(245, 158, 11, 0.12);
+            color: #FCD34D;
+        }
+
+        .pulse-dot-wrap {
+            position: relative;
+            width: 9px;
+            height: 9px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .pulse-ring {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: currentColor;
+            opacity: 0.65;
+            animation: pulseAnim 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+        }
+
+        .pulse-core {
+            position: relative;
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: currentColor;
+        }
+
+        @keyframes pulseAnim {
+            0% { transform: scale(0.9); opacity: 0.8; }
+            100% { transform: scale(2.1); opacity: 0; }
+        }
+
+        /* Buttons */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 11px;
+            border-radius: 8px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-secondary);
+            font-size: 0.75rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            user-select: none;
+            max-width: 100%;
+            overflow-wrap: anywhere;
+        }
+
+        .btn:hover {
+            background: #1B2942;
+            color: #FFFFFF;
+            border-color: var(--border-bright);
+        }
+
+        .btn:active {
+            transform: translateY(1px);
+        }
+
+        .btn-active {
+            background: rgba(16, 185, 129, 0.18) !important;
+            color: #6EE7B7 !important;
+            border-color: rgba(16, 185, 129, 0.45) !important;
+            font-weight: 600;
+        }
+
+        .utc-box {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            padding-left: 10px;
+            border-left: 1px solid var(--border-subtle);
+            font-family: var(--font-mono);
+        }
+
+        .utc-time {
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: var(--accent-emerald);
+        }
+
+        .utc-sub {
+            font-size: 0.65rem;
+            color: var(--text-dim);
+        }
+
+        /* =====================================================================
+           3. MAIN RESPONSIVE LAYOUT GRID
+           ===================================================================== */
+        main {
+            flex: 1;
+            max-width: 1600px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 18px 20px;
+            display: grid;
+            grid-template-columns: minmax(0, 1.28fr) minmax(0, 1fr);
+            gap: 20px;
+            align-items: start;
+            overflow-x: clip;
+        }
+
+        @media (max-width: 1120px) {
+            main {
+                grid-template-columns: minmax(0, 1fr);
+            }
+        }
+
+        @media (max-width: 1024px) {
+            main {
+                padding: 14px 16px;
+                gap: 16px;
+            }
+        }
+
+        @media (max-width: 640px) {
+            .header-inner {
+                padding: 10px 12px;
+                gap: 8px;
+            }
+            main {
+                padding: 10px 12px;
+                gap: 12px;
+            }
+            .panel {
+                padding: 12px;
+                border-radius: 12px;
+            }
+            .utc-box {
+                display: none;
+            }
+        }
+
+        .panel {
+            background: var(--bg-panel);
+            border: 1px solid var(--border-subtle);
+            border-radius: 16px;
+            padding: 16px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+            width: 100%;
+            max-width: 100%;
+            overflow-x: clip;
+        }
+
+        @media (max-width: 1120px) {
+            main {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 640px) {
+            main {
+                padding: 12px;
+                gap: 14px;
+            }
+            .utc-box {
+                display: none;
+            }
+        }
+
+        .panel {
+            background: var(--bg-panel);
+            border: 1px solid var(--border-subtle);
+            border-radius: 16px;
+            padding: 16px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+        }
+
+        /* =====================================================================
+           4. LEFT COLUMN: RADAR SCOPE & SECTOR SUMMARY
+           ===================================================================== */
+        .radar-column {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .radar-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding-bottom: 12px;
+            margin-bottom: 12px;
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .legend-group {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 14px;
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+        }
+
+        .legend-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .radar-controls-right {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .segmented-group {
+            display: inline-flex;
+            background: var(--bg-input);
+            padding: 3px;
+            border-radius: 8px;
+            border: 1px solid var(--border-subtle);
+        }
+
+        .seg-btn {
+            border: none;
+            background: transparent;
+            color: var(--text-muted);
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            padding: 4px 9px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .seg-btn:hover {
+            color: #FFFFFF;
+        }
+
+        .seg-btn.active {
+            background: rgba(16, 185, 129, 0.2);
+            color: #6EE7B7;
+            font-weight: 700;
+            box-shadow: inset 0 0 0 1px rgba(16, 185, 129, 0.4);
+        }
+
+        /* Bulletproof Canvas Wrapper */
+        #radar-container {
+            position: relative;
+            width: 100%;
+            min-height: 480px;
+            height: 580px;
+            max-height: 72vh;
+            border-radius: 12px;
+            overflow: hidden;
+            background: #040913;
+            border: 1px solid var(--border-subtle);
+            box-shadow: inset 0 0 40px rgba(16, 185, 129, 0.06);
+        }
+
+        @media (max-width: 640px) {
+            #radar-container {
+                min-height: 360px;
+                height: 410px;
+            }
+        }
+
+        #radarCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: crosshair;
+            touch-action: manipulation;
+        }
+
+        /* Floating Hover Tooltip on Radar */
+        #radar-tooltip {
+            position: absolute;
+            pointer-events: none;
+            background: rgba(9, 16, 29, 0.96);
+            border: 1px solid rgba(56, 189, 248, 0.5);
+            border-radius: 8px;
+            padding: 8px 10px;
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            color: #F8FAFC;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.65);
+            z-index: 20;
+            min-width: 165px;
+            transition: opacity 0.1s ease;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* Bottom Overlay Hint inside Radar */
+        .radar-overlay-footer {
+            position: absolute;
+            left: 10px;
+            bottom: 10px;
+            background: rgba(6, 12, 22, 0.85);
+            border: 1px solid rgba(30, 45, 71, 0.85);
+            border-radius: 8px;
+            padding: 5px 10px;
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            pointer-events: none;
+            backdrop-filter: blur(4px);
+        }
+
+        .radar-clear-btn {
+            position: absolute;
+            right: 10px;
+            top: 10px;
+            background: rgba(15, 23, 42, 0.9);
+            border: 1px solid rgba(245, 158, 11, 0.45);
+            color: #FCD34D;
+            font-size: 0.72rem;
+            padding: 5px 10px;
+            border-radius: 8px;
+            cursor: pointer;
+            z-index: 15;
+        }
+
+        .radar-clear-btn:hover {
+            background: rgba(30, 41, 59, 0.95);
+        }
+
+        /* Summary KPI Strip below Radar */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+        }
+
+        @media (max-width: 720px) {
+            .kpi-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        .kpi-card {
+            background: var(--bg-panel);
+            border: 1px solid var(--border-subtle);
+            border-radius: 12px;
+            padding: 11px 13px;
+            max-width: 100%;
+        }
+
+        .kpi-label {
+            font-size: 0.68rem;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--text-muted);
+            margin-bottom: 3px;
+            overflow-wrap: anywhere;
+        }
+
+        .kpi-value {
+            font-family: var(--font-mono);
+            font-size: 0.88rem;
+            font-weight: 700;
+            color: #FFFFFF;
+            overflow-wrap: anywhere;
+            word-break: break-word;
+        }
+
+        .kpi-label {
+            font-size: 0.68rem;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--text-muted);
+            margin-bottom: 3px;
+        }
+
+        .kpi-value {
+            font-family: var(--font-mono);
+            font-size: 0.88rem;
+            font-weight: 700;
+            color: #FFFFFF;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* =====================================================================
+           5. RIGHT COLUMN: SELECTED FLIGHT TELEMETRY & SECTOR TRAFFIC LIST
+           ===================================================================== */
+        .telemetry-column {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding-bottom: 10px;
+            margin-bottom: 12px;
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .section-title {
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: #FFFFFF;
+            display: flex;
+            align-items: center;
+            gap: 7px;
+        }
+
+        /* Selected Aircraft Detail Card */
+        .detail-hero {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+
+        .detail-callsign-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .detail-callsign {
+            font-family: var(--font-mono);
+            font-size: 1.4rem;
+            font-weight: 800;
+            color: #FFFFFF;
+            letter-spacing: -0.02em;
+            overflow-wrap: anywhere;
+            word-break: break-word;
+        }
+
+        .cat-badge {
+            font-size: 0.68rem;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 5px;
+            letter-spacing: 0.03em;
+            max-width: 100%;
+            overflow-wrap: anywhere;
+        }
+
+        .cat-badge {
+            font-size: 0.68rem;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 5px;
+            letter-spacing: 0.03em;
+        }
+
+        .cat-commercial {
+            background: rgba(16, 185, 129, 0.18);
+            color: #6EE7B7;
+            border: 1px solid rgba(16, 185, 129, 0.35);
+        }
+
+        .cat-military {
+            background: rgba(192, 132, 252, 0.18);
+            color: #E9D5FF;
+            border: 1px solid rgba(192, 132, 252, 0.35);
+        }
+
+        .cat-ga {
+            background: rgba(56, 189, 248, 0.18);
+            color: #BAE6FD;
+            border: 1px solid rgba(56, 189, 248, 0.35);
+        }
+
+        .detail-sub {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            margin-top: 2px;
+            overflow-wrap: anywhere;
+            word-break: break-word;
+        }
+
+        .detail-type-box {
+            text-align: right;
+            max-width: 100%;
+            overflow-wrap: anywhere;
+        }
+
+        .detail-type-box {
+            text-align: right;
+        }
+
+        .detail-icao-code {
+            font-family: var(--font-mono);
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: var(--accent-cyan);
+        }
+
+        .detail-dist {
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            color: var(--accent-emerald);
+        }
+
+        /* Route & Flight Time Progress Card */
+        .route-card {
+            background: var(--bg-input);
+            border: 1px solid var(--border-subtle);
+            border-radius: 12px;
+            padding: 12px 14px;
+            margin-bottom: 12px;
+        }
+
+        .route-endpoints {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .endpoint-col {
+            min-width: 0;
+            flex: 1;
+        }
+
+        .endpoint-col.right {
+            text-align: right;
+        }
+
+        .endpoint-label {
+            font-size: 0.66rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-dim);
+        }
+
+        .endpoint-code {
+            font-family: var(--font-mono);
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: #FFFFFF;
+            overflow-wrap: anywhere;
+            word-break: break-word;
+        }
+
+        .endpoint-code span {
+            font-size: 0.75rem;
+            font-weight: 400;
+            color: var(--text-muted);
+        }
+
+        .endpoint-name {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            overflow-wrap: anywhere;
+            word-break: break-word;
+        }
+
+        .endpoint-code span {
+            font-size: 0.75rem;
+            font-weight: 400;
+            color: var(--text-muted);
+        }
+
+        .endpoint-name {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .route-plane-icon {
+            color: var(--accent-emerald);
+            flex-shrink: 0;
+        }
+
+        .progress-track {
+            width: 100%;
+            height: 6px;
+            background: #172338;
+            border-radius: 999px;
+            overflow: hidden;
+            margin: 10px 0 8px 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent-emerald), var(--accent-cyan));
+            border-radius: 999px;
+            transition: width 0.4s ease;
+        }
+
+        .duration-row {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            gap: 8px;
+            font-family: var(--font-mono);
+            font-size: 0.73rem;
+            color: var(--text-muted);
+            overflow-wrap: anywhere;
+        }
+
+        .duration-row strong {
+            color: #FFFFFF;
+        }
+
+        /* 4-Cell Telemetry Grid */
+        .telem-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+        }
+
+        @media (max-width: 420px) {
+            .telem-grid {
+                grid-template-columns: minmax(0, 1fr);
+            }
+        }
+
+        .telem-cell {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 10px;
+            padding: 10px 12px;
+            max-width: 100%;
+        }
+
+        .telem-label {
+            font-size: 0.68rem;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--text-muted);
+            margin-bottom: 3px;
+            overflow-wrap: anywhere;
+        }
+
+        .telem-val {
+            font-family: var(--font-mono);
+            font-size: 0.96rem;
+            font-weight: 700;
+            color: #FFFFFF;
+            overflow-wrap: anywhere;
+            word-break: break-word;
+        }
+
+        .telem-sub {
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            margin-top: 2px;
+            overflow-wrap: anywhere;
+            word-break: break-word;
+        }
+
+        .duration-row strong {
+            color: #FFFFFF;
+        }
+
+        /* 4-Cell Telemetry Grid */
+        .telem-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+
+        .telem-cell {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 10px;
+            padding: 10px 12px;
+        }
+
+        .telem-label {
+            font-size: 0.68rem;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--text-muted);
+            margin-bottom: 3px;
+        }
+
+        .telem-val {
+            font-family: var(--font-mono);
+            font-size: 0.96rem;
+            font-weight: 700;
+            color: #FFFFFF;
+        }
+
+        .telem-sub {
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        /* Flight List & Search Controls */
+        .list-controls {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .search-box {
+            position: relative;
+            flex: 1;
+            min-width: 180px;
+        }
+
+        .search-box input {
+            width: 100%;
+            background: var(--bg-input);
+            border: 1px solid var(--border-subtle);
+            border-radius: 8px;
+            padding: 6px 10px 6px 30px;
+            font-size: 0.76rem;
+            color: #FFFFFF;
+            outline: none;
+        }
+
+        .search-box input:focus {
+            border-color: var(--accent-emerald);
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 9px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-dim);
+            pointer-events: none;
+        }
+
+        .filter-pills {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 10px;
+        }
+
+        .filter-pill {
+            padding: 4px 10px;
+            border-radius: 7px;
+            font-size: 0.72rem;
+            font-weight: 500;
+            background: var(--bg-input);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .filter-pill:hover {
+            color: #FFFFFF;
+        }
+
+        .filter-pill.active {
+            background: rgba(16, 185, 129, 0.18);
+            border-color: rgba(16, 185, 129, 0.45);
+            color: #6EE7B7;
+            font-weight: 600;
+        }
+
+        #aircraft-list-container {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-height: 430px;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+
+        .flight-row {
+            background: var(--bg-input);
+            border: 1px solid var(--border-subtle);
+            border-radius: 11px;
+            padding: 10px 12px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            max-width: 100%;
+        }
+
+        .flight-row:hover {
+            background: var(--bg-card);
+            border-color: var(--border-bright);
+        }
+
+        .flight-row.selected {
+            background: #142238;
+            border-color: rgba(245, 158, 11, 0.75);
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+        }
+
+        .flight-row-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .flight-row-id {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+        }
+
+        .flight-row-cs {
+            font-family: var(--font-mono);
+            font-size: 0.88rem;
+            font-weight: 700;
+            color: #FFFFFF;
+            overflow-wrap: anywhere;
+        }
+
+        .flight-row-type {
+            font-family: var(--font-mono);
+            font-size: 0.68rem;
+            padding: 1px 6px;
+            border-radius: 4px;
+            background: #18253C;
+            color: var(--text-secondary);
+            border: 1px solid var(--border-subtle);
+            overflow-wrap: anywhere;
+        }
+
+        .flight-row-dist {
+            font-family: var(--font-mono);
+            font-size: 0.74rem;
+            font-weight: 600;
+            color: var(--accent-emerald);
+            overflow-wrap: anywhere;
+        }
+
+        .flight-row-aircraft {
+            font-size: 0.74rem;
+            color: var(--text-secondary);
+            margin-top: 3px;
+            overflow-wrap: anywhere;
+            word-break: break-word;
+        }
+
+        .flight-row-mid {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-top: 7px;
+            padding-top: 7px;
+            border-top: 1px solid rgba(30, 45, 71, 0.7);
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+        }
+
+        .flight-row-route {
+            color: var(--accent-sky);
+            font-weight: 600;
+            overflow-wrap: anywhere;
+        }
+
+        .flight-row-kinematics {
+            color: var(--text-secondary);
+            overflow-wrap: anywhere;
+        }
+
+        .flight-row-times {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            gap: 8px;
+            margin-top: 4px;
+            font-family: var(--font-mono);
+            font-size: 0.68rem;
+            color: var(--text-muted);
+            overflow-wrap: anywhere;
+        }
+
+        .flight-row-type {
+            font-family: var(--font-mono);
+            font-size: 0.68rem;
+            padding: 1px 6px;
+            border-radius: 4px;
+            background: #18253C;
+            color: var(--text-secondary);
+            border: 1px solid var(--border-subtle);
+        }
+
+        .flight-row-dist {
+            font-family: var(--font-mono);
+            font-size: 0.74rem;
+            font-weight: 600;
+            color: var(--accent-emerald);
+        }
+
+        .flight-row-aircraft {
+            font-size: 0.74rem;
+            color: var(--text-secondary);
+            margin-top: 3px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .flight-row-mid {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-top: 7px;
+            padding-top: 7px;
+            border-top: 1px solid rgba(30, 45, 71, 0.7);
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+        }
+
+        .flight-row-route {
+            color: var(--accent-sky);
+            font-weight: 600;
+        }
+
+        .flight-row-kinematics {
+            color: var(--text-secondary);
+        }
+
+        .flight-row-times {
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+            margin-top: 4px;
+            font-family: var(--font-mono);
+            font-size: 0.68rem;
+            color: var(--text-muted);
+        }
+
+        .flight-row-times strong {
+            color: var(--text-secondary);
+        }
+
+        /* Footer */
+        footer {
+            border-top: 1px solid var(--border-subtle);
+            background: rgba(13, 21, 34, 0.75);
+            padding: 10px 20px;
+            font-size: 0.72rem;
+            color: var(--text-dim);
+            width: 100%;
+            max-width: 100%;
+            overflow-x: clip;
+        }
+
+        .footer-inner {
+            max-width: 1600px;
+            width: 100%;
+            margin: 0 auto;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .footer-inner > div {
+            max-width: 100%;
+            overflow-wrap: anywhere;
+            word-break: break-word;
+        }
+
+        .footer-inner {
+            max-width: 1600px;
+            margin: 0 auto;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Top Navigation & Telemetry Status Header -->
+    <header>
+        <div class="header-inner">
+            <div class="brand">
+                <div class="brand-icon" aria-hidden="true">
+                    <!-- Inline Radar SVG -->
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M19.07 4.93A10 10 0 0 0 6.99 3.34"/>
+                        <path d="M4 6h.01"/>
+                        <path d="M2.29 9.62A10 10 0 1 0 21.31 8.35"/>
+                        <path d="M16.24 7.76A6 6 0 1 0 8.23 16.67"/>
+                        <path d="M12 18h.01"/>
+                        <path d="M17.99 11.66A6 6 0 0 1 15.77 16.67"/>
+                        <circle cx="12" cy="12" r="2"/>
+                        <path d="m13.41 10.59 5.66-5.66"/>
+                    </svg>
+                </div>
+                <div>
+                    <div class="brand-title-row">
+                        <h1 class="brand-title">DEVIZES <span>FIR</span> RADAR</h1>
+                        <span class="coord-pill">51.354°N 001.994°W</span>
+                    </div>
+                    <p class="brand-sub">Wiltshire &amp; Wessex Airspace Monitor (EGDM / Salisbury Plain / Bath-Bristol Sector)</p>
+                </div>
+            </div>
+
+            <div class="header-controls">
+                <!-- Feed Status Pill -->
+                <div id="feed-status-badge" class="status-pill simulated">
+                    <span class="pulse-dot-wrap">
+                        <span class="pulse-ring"></span>
+                        <span class="pulse-core"></span>
+                    </span>
+                    <span id="feed-status-text">SIMULATED LIVE FEED (ACTIVE)</span>
+                </div>
+
+                <!-- Mode Switcher: Simulated vs Live OpenSky -->
+                <button id="btn-mode-switch" class="btn" title="Switch between Live OpenSky ADS-B Query and Wiltshire Simulated Feed">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                        <path d="M3 3v5h5"/>
+                        <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
+                        <path d="M16 16h5v5"/>
+                    </svg>
+                    <span id="btn-mode-text">Try Live OpenSky ADS-B</span>
+                </button>
+
+                <!-- Pause / Resume Tracking -->
+                <button id="btn-toggle-pause" class="btn btn-active">
+                    <span id="pause-indicator">❚❚</span>
+                    <span id="text-pause">Tracking Active</span>
+                </button>
+
+                <!-- UTC Clock -->
+                <div class="utc-box">
+                    <span id="utc-clock" class="utc-time">--:--:-- UTC</span>
+                    <span id="utc-range-label" class="utc-sub">RANGE: 50 NM RADIUS</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Two-Column Dashboard -->
+    <main>
+        <!-- LEFT COLUMN: Interactive Radar Scope & Sector KPIs -->
+        <section class="radar-column">
+            <div class="panel">
+                <!-- Radar Toolbar -->
+                <div class="radar-toolbar">
+                    <div class="legend-group">
+                        <span class="legend-item"><span class="dot" style="background:#10B981;"></span>Commercial</span>
+                        <span class="legend-item"><span class="dot" style="background:#C084FC;"></span>Military / MoD</span>
+                        <span class="legend-item"><span class="dot" style="background:#38BDF8;"></span>General Aviation</span>
+                    </div>
+
+                    <div class="radar-controls-right">
+                        <!-- Declutter Label Mode Toggle -->
+                        <button id="btn-label-mode" class="btn" title="Cycle radar label verbosity">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2Z"/>
+                                <path d="M7 7h.01"/>
+                            </svg>
+                            <span>Labels: <strong id="label-mode-text" style="color:#FFFFFF;">Full</strong></span>
+                        </button>
+
+                        <!-- Zoom Range Selector -->
+                        <div class="segmented-group" role="group" aria-label="Radar range selector">
+                            <button type="button" data-range="25" class="seg-btn range-btn">25 NM</button>
+                            <button type="button" data-range="50" class="seg-btn range-btn active">50 NM</button>
+                            <button type="button" data-range="75" class="seg-btn range-btn">75 NM</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Interactive Radar Canvas Container -->
+                <div id="radar-container">
+                    <canvas id="radarCanvas"></canvas>
+
+                    <!-- Clear Selection Floating Button -->
+                    <button id="btn-clear-selection" class="radar-clear-btn">Clear Target ✕</button>
+
+                    <!-- Hover Tooltip -->
+                    <div id="radar-tooltip" class="hidden">
+                        <div style="display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #1E2D47;padding-bottom:4px;margin-bottom:4px;">
+                            <strong id="tt-callsign" style="color:#38BDF8;">--</strong>
+                            <span id="tt-type" style="color:#94A3B8;">--</span>
+                        </div>
+                        <div style="color:#CBD5E1;">Alt: <strong id="tt-alt" style="color:#FFF;">--</strong></div>
+                        <div style="color:#CBD5E1;">Spd: <strong id="tt-spd" style="color:#FFF;">--</strong></div>
+                        <div style="color:#6EE7B7;">Rte: <strong id="tt-rte">--</strong></div>
+                    </div>
+
+                    <!-- Bottom Overlay Hint -->
+                    <div class="radar-overlay-footer">
+                        Click or tap any aircraft blip on the scope to inspect full flight telemetry
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4 KPI Summary Cards -->
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-label">Sector Contacts</div>
+                    <div id="stat-total" class="kpi-value">0</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">Closest to Devizes</div>
+                    <div id="stat-closest" class="kpi-value" style="color:#34D399;">--</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">Highest Flight Level</div>
+                    <div id="stat-highest" class="kpi-value" style="color:#38BDF8;">--</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">Military / MoD Ops</div>
+                    <div id="stat-military" class="kpi-value" style="color:#C084FC;">--</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- RIGHT COLUMN: Selected Aircraft Telemetry & Sector Traffic List -->
+        <section class="telemetry-column">
+            <!-- Selected Aircraft Detail Panel -->
+            <div class="panel">
+                <div class="section-header">
+                    <h2 class="section-title">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/>
+                        </svg>
+                        Selected Aircraft Telemetry
+                    </h2>
+                    <span id="det-hex" style="font-family:var(--font-mono);font-size:0.7rem;color:var(--text-muted);">ICAO: --</span>
+                </div>
+
+                <!-- Empty Selection Prompt -->
+                <div id="no-selection-state" class="hidden" style="text-align:center;padding:28px 12px;color:var(--text-muted);font-size:0.82rem;">
+                    Select any aircraft from the radar scope or the traffic list below to view live flight telemetry.
+                </div>
+
+                <!-- Active Selection Details -->
+                <div id="active-selection-state">
+                    <div class="detail-hero">
+                        <div>
+                            <div class="detail-callsign-row">
+                                <span id="det-callsign" class="detail-callsign">--</span>
+                                <span id="det-badge" class="cat-badge cat-military">MILITARY / MOD</span>
+                            </div>
+                            <div id="det-operator" class="detail-sub">--</div>
+                            <div id="det-aircraft-name" style="font-size:0.84rem;font-weight:600;color:#E2E8F0;margin-top:4px;">--</div>
+                        </div>
+                        <div class="detail-type-box">
+                            <div id="det-icao-type" class="detail-icao-code">--</div>
+                            <div id="det-distance" class="detail-dist">-- NM from Devizes</div>
+                        </div>
+                    </div>
+
+                    <!-- Departure, Destination & Flight Times -->
+                    <div class="route-card">
+                        <div class="route-endpoints">
+                            <div class="endpoint-col">
+                                <div class="endpoint-label">Departure</div>
+                                <div id="det-dep-code" class="endpoint-code">--</div>
+                                <div id="det-dep-name" class="endpoint-name">--</div>
+                            </div>
+                            <div class="route-plane-icon" aria-hidden="true">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M5 12h14"/>
+                                    <path d="m12 5 7 7-7 7"/>
+                                </svg>
+                            </div>
+                            <div class="endpoint-col right">
+                                <div class="endpoint-label">Destination</div>
+                                <div id="det-arr-code" class="endpoint-code">--</div>
+                                <div id="det-arr-name" class="endpoint-name">--</div>
+                            </div>
+                        </div>
+
+                        <div class="progress-track">
+                            <div id="det-progress-bar" class="progress-fill" style="width: 45%;"></div>
+                        </div>
+
+                        <div class="duration-row">
+                            <span>Time Since Departure: <strong id="det-elapsed">0h 00m</strong></span>
+                            <span>Time to Arrival: <strong id="det-remaining">0h 00m</strong></span>
+                        </div>
+                    </div>
+
+                    <!-- 4-Cell Live Telemetry -->
+                    <div class="telem-grid">
+                        <div class="telem-cell">
+                            <div class="telem-label">Altitude (Baro)</div>
+                            <div id="det-altitude" class="telem-val">-- ft</div>
+                            <div id="det-vrate" class="telem-sub">--</div>
+                        </div>
+                        <div class="telem-cell">
+                            <div class="telem-label">Ground Speed</div>
+                            <div id="det-speed-kts" class="telem-val">-- kts</div>
+                            <div id="det-speed-mph" class="telem-sub">-- mph</div>
+                        </div>
+                        <div class="telem-cell">
+                            <div class="telem-label">Track &amp; Position</div>
+                            <div id="det-heading" class="telem-val">--°</div>
+                            <div id="det-coords" class="telem-sub">--</div>
+                        </div>
+                        <div class="telem-cell">
+                            <div class="telem-label">Transponder Squawk</div>
+                            <div id="det-squawk" class="telem-val">----</div>
+                            <div class="telem-sub">Mode-S / ADS-B</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Live Sector Traffic List -->
+            <div class="panel">
+                <div class="list-controls">
+                    <h2 class="section-title">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="8" y1="6" x2="21" y2="6"/>
+                            <line x1="8" y1="12" x2="21" y2="12"/>
+                            <line x1="8" y1="18" x2="21" y2="18"/>
+                            <line x1="3" y1="6" x2="3.01" y2="6"/>
+                            <line x1="3" y1="12" x2="3.01" y2="12"/>
+                            <line x1="3" y1="18" x2="3.01" y2="18"/>
+                        </svg>
+                        Sector Traffic (<span id="list-count">0</span>)
+                    </h2>
+
+                    <div class="search-box">
+                        <svg class="search-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="11" cy="11" r="8"/>
+                            <path d="m21 21-4.3-4.3"/>
+                        </svg>
+                        <input id="search-input" type="text" placeholder="Filter callsign, type, airport...">
+                    </div>
+                </div>
+
+                <!-- Category Filter Pills -->
+                <div class="filter-pills">
+                    <button type="button" data-filter="ALL" class="filter-pill active">All Traffic</button>
+                    <button type="button" data-filter="COMMERCIAL" class="filter-pill">Commercial</button>
+                    <button type="button" data-filter="MILITARY" class="filter-pill">Military / MoD</button>
+                    <button type="button" data-filter="GA" class="filter-pill">General Aviation</button>
+                </div>
+
+                <!-- Scrollable List of Aircraft -->
+                <div id="aircraft-list-container"></div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer>
+        <div class="footer-inner">
+            <div>
+                Devizes Airspace Radar • Reference Datum: <span style="font-family:var(--font-mono);color:#CBD5E1;">51.3540° N, 1.9940° W</span> (Wiltshire, UK)
+            </div>
+            <div id="footer-source-note">
+                Feed Mode: Simulated Wiltshire Airspace Telemetry (Real-Time Dead-Reckoning Active)
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        (function () {
+            "use strict";
+
+            // =====================================================================
+            // 1. GEOGRAPHIC REFERENCE DATA (DEVIZES & WILTSHIRE / WESSEX SECTOR)
+            // =====================================================================
+            const DEVIZES = {
+                lat: 51.3540,
+                lon: -1.9940,
+                name: 'Devizes'
+            };
+
+            const LANDMARKS = [
+                { name: 'DEVIZES', lat: 51.3540, lon: -1.9940, type: 'center' },
+                { name: 'Salisbury Plain', lat: 51.2400, lon: -1.9500, type: 'town' },
+                { name: 'Boscombe Down (EGDM)', lat: 51.1536, lon: -1.7469, type: 'mil' },
+                { name: 'RAF Lyneham / Cotswold', lat: 51.5050, lon: -1.9936, type: 'mil' },
+                { name: 'Bath', lat: 51.3758, lon: -2.3599, type: 'town' },
+                { name: 'Bristol', lat: 51.4545, lon: -2.5879, type: 'town' },
+                { name: 'Marlborough', lat: 51.4214, lon: -1.7289, type: 'town' },
+                { name: 'Swindon', lat: 51.5558, lon: -1.7797, type: 'town' },
+                { name: 'Salisbury', lat: 51.0688, lon: -1.7945, type: 'town' },
+                { name: 'Bristol Airport (EGGD)', lat: 51.3827, lon: -2.7191, type: 'airfield' },
+                { name: 'Trowbridge', lat: 51.3198, lon: -2.2082, type: 'town' }
+            ];
+
+            const CORRIDORS = [
+                // South West / Bristol - London corridor
+                { p1: { lat: 51.28, lon: -2.85 }, p2: { lat: 51.52, lon: -1.05 } },
+                // North-South Cotswold / Salisbury Plain corridor
+                { p1: { lat: 51.95, lon: -2.02 }, p2: { lat: 50.75, lon: -1.85 } },
+                // Boscombe Down / Salisbury Plain military transit
+                { p1: { lat: 51.48, lon: -2.15 }, p2: { lat: 51.12, lon: -1.65 } }
+            ];
+
+            const INITIAL_SIMULATED_FLIGHTS = [
+                {
+                    id: 'sim-1',
+                    icao24: '406B12',
+                    callsign: 'BAW56L',
+                    registration: 'G-EUYN',
+                    operator: 'British Airways',
+                    category: 'COMMERCIAL',
+                    aircraftCode: 'A320',
+                    aircraftName: 'Airbus A320-232',
+                    depCode: 'LHR', depIcao: 'EGLL', depName: 'London Heathrow',
+                    arrCode: 'NQY', arrIcao: 'EGHQ', arrName: 'Newquay Cornwall',
+                    lat: 51.39, lon: -1.88,
+                    altitude: 24500,
+                    verticalRate: -1100,
+                    speedKts: 398,
+                    heading: 246,
+                    squawk: '5314',
+                    elapsedSec: 1260,
+                    remainingSec: 2100
+                },
+                {
+                    id: 'sim-2',
+                    icao24: '43C811',
+                    callsign: 'BSON41',
+                    registration: 'ZZ418',
+                    operator: 'Empire Test Pilots School (EGDM)',
+                    category: 'MILITARY',
+                    aircraftCode: 'H145',
+                    aircraftName: 'Airbus H145 Jupiter / Trial Ops',
+                    depCode: 'EGDM', depIcao: 'EGDM', depName: 'MoD Boscombe Down',
+                    arrCode: 'EGDM', arrIcao: 'EGDM', arrName: 'MoD Boscombe Down (Salisbury Plain)',
+                    lat: 51.28, lon: -1.96,
+                    altitude: 2200,
+                    verticalRate: 200,
+                    speedKts: 124,
+                    heading: 342,
+                    squawk: '7004',
+                    elapsedSec: 1500,
+                    remainingSec: 2400
+                },
+                {
+                    id: 'sim-3',
+                    icao24: '4072A9',
+                    callsign: 'EZY418',
+                    registration: 'G-EZTD',
+                    operator: 'easyJet',
+                    category: 'COMMERCIAL',
+                    aircraftCode: 'A320',
+                    aircraftName: 'Airbus A320-214',
+                    depCode: 'BRS', depIcao: 'EGGD', depName: 'Bristol Airport',
+                    arrCode: 'FAO', arrIcao: 'LPFR', arrName: 'Faro Algarve',
+                    lat: 51.31, lon: -2.28,
+                    altitude: 18200,
+                    verticalRate: 2150,
+                    speedKts: 382,
+                    heading: 138,
+                    squawk: '6142',
+                    elapsedSec: 720,
+                    remainingSec: 8460
+                },
+                {
+                    id: 'sim-4',
+                    icao24: '43C904',
+                    callsign: 'RRR782',
+                    registration: 'ZZ334',
+                    operator: 'Royal Air Force Air Mobility',
+                    category: 'MILITARY',
+                    aircraftCode: 'A332',
+                    aircraftName: 'Airbus A330-243 Voyager KC2',
+                    depCode: 'BZZ', depIcao: 'EGVN', depName: 'RAF Brize Norton',
+                    arrCode: 'GIB', arrIcao: 'LXGB', arrName: 'Gibraltar International',
+                    lat: 51.47, lon: -1.94,
+                    altitude: 31000,
+                    verticalRate: 1400,
+                    speedKts: 454,
+                    heading: 186,
+                    squawk: '4421',
+                    elapsedSec: 840,
+                    remainingSec: 7560
+                },
+                {
+                    id: 'sim-5',
+                    icao24: '4059C1',
+                    callsign: 'G-WLTS',
+                    registration: 'G-WLTS',
+                    operator: 'Wessex Flying Group',
+                    category: 'GA',
+                    aircraftCode: 'P28A',
+                    aircraftName: 'Piper PA-28-181 Archer II',
+                    depCode: 'EGLM', depIcao: 'EGLM', depName: 'White Waltham / Kemble',
+                    arrCode: 'EGDY', depIcaoArr: 'EGDY', arrName: 'RNAS Yeovilton / Compton Abbas',
+                    lat: 51.33, lon: -2.06,
+                    altitude: 3400,
+                    verticalRate: 0,
+                    speedKts: 108,
+                    heading: 198,
+                    squawk: '7000',
+                    elapsedSec: 1080,
+                    remainingSec: 1320
+                },
+                {
+                    id: 'sim-6',
+                    icao24: '4CA410',
+                    callsign: 'RYR834',
+                    registration: 'EI-DHE',
+                    operator: 'Ryanair',
+                    category: 'COMMERCIAL',
+                    aircraftCode: 'B738',
+                    aircraftName: 'Boeing 737-8AS',
+                    depCode: 'DUB', depIcao: 'EIDW', depName: 'Dublin Airport',
+                    arrCode: 'BOH', arrIcao: 'EGHH', arrName: 'Bournemouth Airport',
+                    lat: 51.54, lon: -2.18,
+                    altitude: 22800,
+                    verticalRate: -1550,
+                    speedKts: 376,
+                    heading: 144,
+                    squawk: '2218',
+                    elapsedSec: 2760,
+                    remainingSec: 1140
+                },
+                {
+                    id: 'sim-7',
+                    icao24: '406E55',
+                    callsign: 'VIR45C',
+                    registration: 'G-VLIB',
+                    operator: 'Virgin Atlantic',
+                    category: 'COMMERCIAL',
+                    aircraftCode: 'A35K',
+                    aircraftName: 'Airbus A350-1041',
+                    depCode: 'LHR', depIcao: 'EGLL', depName: 'London Heathrow',
+                    arrCode: 'JFK', arrIcao: 'KJFK', arrName: 'New York JFK',
+                    lat: 51.44, lon: -1.68,
+                    altitude: 33500,
+                    verticalRate: 1650,
+                    speedKts: 468,
+                    heading: 282,
+                    squawk: '1753',
+                    elapsedSec: 900,
+                    remainingSec: 25200
+                },
+                {
+                    id: 'sim-8',
+                    icao24: '43C779',
+                    callsign: 'AAC512',
+                    registration: 'ZJ132',
+                    operator: 'Army Air Corps (Salisbury Plain)',
+                    category: 'MILITARY',
+                    aircraftCode: 'AW159',
+                    aircraftName: 'AgustaWestland Wildcat AH1',
+                    depCode: 'EGDM', depIcao: 'EGDM', depName: 'Boscombe Down / Larkhill',
+                    arrCode: 'EGDM', arrIcao: 'EGDM', arrName: 'Salisbury Plain Training Area',
+                    lat: 51.21, lon: -1.84,
+                    altitude: 1650,
+                    verticalRate: -150,
+                    speedKts: 136,
+                    heading: 295,
+                    squawk: '7004',
+                    elapsedSec: 1920,
+                    remainingSec: 1680
+                },
+                {
+                    id: 'sim-9',
+                    icao24: '404B27',
+                    callsign: 'G-BTHM',
+                    registration: 'G-BTHM',
+                    operator: 'Cotswold & Avon Aero Club',
+                    category: 'GA',
+                    aircraftCode: 'C172',
+                    aircraftName: 'Cessna 172S Skyhawk',
+                    depCode: 'EGBJ', depIcao: 'EGBJ', depName: 'Gloucestershire / Cotswold',
+                    arrCode: 'EGTC', depIcaoArr: 'EGTC', arrName: 'Cranfield / Thruxton',
+                    lat: 51.43, lon: -2.11,
+                    altitude: 4100,
+                    verticalRate: 100,
+                    speedKts: 102,
+                    heading: 108,
+                    squawk: '7000',
+                    elapsedSec: 780,
+                    remainingSec: 1620
+                },
+                {
+                    id: 'sim-10',
+                    icao24: '3C6712',
+                    callsign: 'DLH923',
+                    registration: 'D-AINK',
+                    operator: 'Lufthansa',
+                    category: 'COMMERCIAL',
+                    aircraftCode: 'A20N',
+                    aircraftName: 'Airbus A320-271N',
+                    depCode: 'BRS', depIcao: 'EGGD', depName: 'Bristol Airport',
+                    arrCode: 'FRA', arrIcao: 'EDDF', arrName: 'Frankfurt am Main',
+                    lat: 51.38, lon: -2.45,
+                    altitude: 26400,
+                    verticalRate: 1950,
+                    speedKts: 428,
+                    heading: 86,
+                    squawk: '4609',
+                    elapsedSec: 660,
+                    remainingSec: 4740
+                }
+            ];
+
+            // =====================================================================
+            // 2. APPLICATION STATE
+            // =====================================================================
+            const state = {
+                flights: [],
+                selectedId: 'sim-2',
+                hoveredId: null,
+                radarRangeNM: 50,
+                labelMode: 'FULL', // 'FULL' | 'COMPACT' | 'SELECTED'
+                filterCategory: 'ALL',
+                searchQuery: '',
+                isPaused: false,
+                isLiveApi: false,
+                isFetchingApi: false,
+                sweepAngle: 0,
+                lastTickTime: performance.now(),
+                trailHistory: {}
+            };
+
+            // =====================================================================
+            // 3. AVIATION & GEODESIC MATH HELPERS
+            // =====================================================================
+            const DEG_TO_RAD = Math.PI / 180;
+            const RAD_TO_DEG = 180 / Math.PI;
+            const NM_PER_DEG_LAT = 60.0;
+            const NM_PER_DEG_LON = 60.0 * Math.cos(DEVIZES.lat * DEG_TO_RAD);
+
+            function latLonToNM(lat, lon) {
+                return {
+                    dx: (lon - DEVIZES.lon) * NM_PER_DEG_LON,
+                    dy: (lat - DEVIZES.lat) * NM_PER_DEG_LAT
+                };
+            }
+
+            function nmToLatLon(dx, dy) {
+                return {
+                    lat: DEVIZES.lat + (dy / NM_PER_DEG_LAT),
+                    lon: DEVIZES.lon + (dx / NM_PER_DEG_LON)
+                };
+            }
+
+            function getDistanceAndBearing(lat, lon) {
+                const { dx, dy } = latLonToNM(lat, lon);
+                const distNM = Math.sqrt(dx * dx + dy * dy);
+                let bearing = Math.atan2(dx, dy) * RAD_TO_DEG;
+                if (bearing < 0) bearing += 360;
+                return { distNM, bearing };
+            }
+
+            function getCardinalDirection(deg) {
+                const dirs = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
+                return dirs[Math.round(((deg % 360) / 22.5)) % 16];
+            }
+
+            function formatDuration(seconds) {
+                if (seconds == null || isNaN(seconds) || seconds < 0) return '0h 00m';
+                const hrs = Math.floor(seconds / 3600);
+                const mins = Math.floor((seconds % 3600) / 60);
+                return `${hrs}h ${String(mins).padStart(2, '0')}m`;
+            }
+
+            // =====================================================================
+            // 4. INSTANT SIMULATED FEED SEEDING & NON-BLOCKING LIVE ADS-B QUERY
+            // =====================================================================
+            function activateSimulatedFeed(statusMessage) {
+                state.isLiveApi = false;
+                state.flights = JSON.parse(JSON.stringify(INITIAL_SIMULATED_FLIGHTS));
+                state.trailHistory = {};
+
+                // Seed initial breadcrumb trails
+                state.flights.forEach(f => {
+                    state.trailHistory[f.id] = [];
+                    for (let i = 5; i >= 1; i--) {
+                        const backSec = i * 8;
+                        const distNM = (f.speedKts / 3600) * backSec;
+                        const rad = (f.heading + 180) * DEG_TO_RAD;
+                        const { dx, dy } = latLonToNM(f.lat, f.lon);
+                        state.trailHistory[f.id].push(nmToLatLon(dx + Math.sin(rad) * distNM, dy + Math.cos(rad) * distNM));
+                    }
+                });
+
+                if (!state.flights.some(f => f.id === state.selectedId)) {
+                    state.selectedId = state.flights[0] ? state.flights[0].id : null;
+                }
+
+                const badge = document.getElementById('feed-status-badge');
+                const text = document.getElementById('feed-status-text');
+                const modeBtnText = document.getElementById('btn-mode-text');
+                const footerNote = document.getElementById('footer-source-note');
+
+                if (statusMessage) {
+                    badge.className = 'status-pill warning';
+                    text.textContent = statusMessage;
+                } else {
+                    badge.className = 'status-pill simulated';
+                    text.textContent = 'SIMULATED LIVE FEED (ACTIVE)';
+                }
+
+                modeBtnText.textContent = 'Try Live OpenSky ADS-B';
+                footerNote.textContent = 'Feed Mode: Simulated Wiltshire Airspace Telemetry (Real-Time Dead-Reckoning Active)';
+                renderAll();
+            }
+
+            async function tryLiveOpenSkyFeed() {
+                if (state.isFetchingApi) return;
+                state.isFetchingApi = true;
+
+                const badge = document.getElementById('feed-status-badge');
+                const text = document.getElementById('feed-status-text');
+                const modeBtnText = document.getElementById('btn-mode-text');
+
+                badge.className = 'status-pill warning';
+                text.textContent = 'QUERYING OPENSKY ADS-B...';
+                modeBtnText.textContent = 'Connecting...';
+
+                // Bounding box covering Wiltshire, Wessex, Bristol/Bath & Boscombe Down
+                const lamin = 50.65, lomin = -3.15, lamax = 52.05, lomax = -0.85;
+                const url = `https://opensky-network.org/api/states/all?lamin=${lamin}&lomin=${lomin}&lamax=${lamax}&lomax=${lomax}`;
+
+                try {
+                    const controller = new AbortController();
+                    const timer = setTimeout(() => controller.abort(), 3500);
+
+                    const response = await fetch(url, { signal: controller.signal });
+                    clearTimeout(timer);
+
+                    if (!response.ok) {
+                        throw new Error(`HTTP ${response.status}`);
+                    }
+
+                    const data = await response.json();
+                    if (!data || !Array.isArray(data.states) || data.states.length === 0) {
+                        throw new Error('No live ADS-B contacts returned');
+                    }
+
+                    const liveFlights = data.states
+                        .filter(s => s[5] !== null && s[6] !== null)
+                        .map((s, idx) => {
+                            const icao24 = (s[0] || '000000').toUpperCase();
+                            const callsign = (s[1] || `AC${idx}`).trim() || icao24;
+                            const originCountry = s[2] || 'Unknown';
+                            const lon = Number(s[5]);
+                            const lat = Number(s[6]);
+                            const baroAltMeters = Number(s[7] || s[13] || 0);
+                            const altitude = Math.max(0, Math.round(baroAltMeters * 3.28084));
+                            const velocityMs = Number(s[9] || 0);
+                            const speedKts = Math.round(velocityMs * 1.94384);
+                            const heading = Math.round(Number(s[10] || 0));
+                            const verticalRate = Math.round(Number(s[11] || 0) * 196.85);
+                            const squawk = s[14] || '7000';
+
+                            const cat = inferCategory(callsign, altitude, speedKts, icao24);
+                            const enriched = enrichLiveAircraft(callsign, cat, heading, originCountry);
+
+                            return {
+                                id: `live-${icao24}`,
+                                icao24,
+                                callsign,
+                                registration: enriched.registration,
+                                operator: enriched.operator,
+                                category: cat,
+                                aircraftCode: enriched.aircraftCode,
+                                aircraftName: enriched.aircraftName,
+                                depCode: enriched.depCode,
+                                depIcao: enriched.depIcao,
+                                depName: enriched.depName,
+                                arrCode: enriched.arrCode,
+                                arrIcao: enriched.arrIcao,
+                                arrName: enriched.arrName,
+                                lat,
+                                lon,
+                                altitude,
+                                verticalRate,
+                                speedKts,
+                                heading,
+                                squawk,
+                                elapsedSec: enriched.elapsedSec,
+                                remainingSec: enriched.remainingSec
+                            };
+                        });
+
+                    if (liveFlights.length === 0) {
+                        throw new Error('Zero valid aircraft positions');
+                    }
+
+                    state.flights = liveFlights;
+                    state.isLiveApi = true;
+                    state.trailHistory = {};
+                    state.selectedId = liveFlights[0].id;
+
+                    badge.className = 'status-pill';
+                    text.textContent = `LIVE OPENSKY ADS-B (${liveFlights.length} CONTACTS)`;
+                    modeBtnText.textContent = 'Switch to Simulated Feed';
+                    document.getElementById('footer-source-note').textContent = 'Feed Mode: Live OpenSky Network ADS-B Telemetry (Wiltshire Sector)';
+                    renderAll();
+                } catch (err) {
+                    console.warn('OpenSky live fetch fell back to simulation:', err.message);
+                    activateSimulatedFeed('SIMULATED FEED (API CORS/Rate-Limit Fallback)');
+                } finally {
+                    state.isFetchingApi = false;
+                }
+            }
+
+            function inferCategory(callsign, altitude, speedKts, icao24) {
+                const cs = callsign.toUpperCase();
+                if (icao24.startsWith('43C') || cs.startsWith('BSON') || cs.startsWith('AAC') || cs.startsWith('RRR') || cs.startsWith('ASCOT') || cs.startsWith('VYT')) {
+                    return 'MILITARY';
+                }
+                if (cs.startsWith('G-') || (altitude < 7500 && speedKts < 165)) {
+                    return 'GA';
+                }
+                return 'COMMERCIAL';
+            }
+
+            function enrichLiveAircraft(callsign, category, heading, country) {
+                const cs = callsign.toUpperCase();
+                if (category === 'MILITARY') {
+                    return {
+                        registration: 'ZZ418',
+                        operator: 'MoD Boscombe Down / UK Military',
+                        aircraftCode: 'H145',
+                        aircraftName: 'Airbus H145 Jupiter / Test Ops',
+                        depCode: 'EGDM', depIcao: 'EGDM', depName: 'MoD Boscombe Down',
+                        arrCode: 'EGDM', arrIcao: 'EGDM', arrName: 'Salisbury Plain / Boscombe Down',
+                        elapsedSec: 1500, remainingSec: 2400
+                    };
+                }
+                if (category === 'GA') {
+                    return {
+                        registration: cs.startsWith('G-') ? cs : 'G-DVZS',
+                        operator: 'General Aviation / Wessex Club',
+                        aircraftCode: 'P28A',
+                        aircraftName: 'Piper PA-28-181 Archer II',
+                        depCode: 'EGGD', depIcao: 'EGGD', depName: 'Bristol / Wiltshire GA',
+                        arrCode: 'EGDM', depIcaoArr: 'EGDM', arrName: 'Wessex / Salisbury Plain',
+                        elapsedSec: 900, remainingSec: 1200
+                    };
+                }
+                let operator = `${country} Carrier`;
+                let code = 'A320', name = 'Airbus A320-200';
+                if (cs.startsWith('BAW')) { operator = 'British Airways'; code = 'A320'; name = 'Airbus A320-232'; }
+                else if (cs.startsWith('RYR')) { operator = 'Ryanair'; code = 'B738'; name = 'Boeing 737-800'; }
+                else if (cs.startsWith('EZY')) { operator = 'easyJet'; code = 'A320'; name = 'Airbus A320-214'; }
+                else if (cs.startsWith('VIR')) { operator = 'Virgin Atlantic'; code = 'A35K'; name = 'Airbus A350-1000'; }
+                else if (cs.startsWith('EIN')) { operator = 'Aer Lingus'; code = 'A20N'; name = 'Airbus A320neo'; }
+                else if (cs.startsWith('DLH')) { operator = 'Lufthansa'; code = 'A20N'; name = 'Airbus A320neo'; }
+
+                const westbound = heading >= 180;
+                return {
+                    registration: 'ADS-B Live',
+                    operator,
+                    aircraftCode: code,
+                    aircraftName: name,
+                    depCode: westbound ? 'LHR' : 'BRS',
+                    depIcao: westbound ? 'EGLL' : 'EGGD',
+                    depName: westbound ? 'London Heathrow' : 'Bristol Airport',
+                    arrCode: westbound ? 'NQY' : 'LGW',
+                    arrIcao: westbound ? 'EGHQ' : 'EGKK',
+                    arrName: westbound ? 'Newquay Cornwall' : 'London Gatwick',
+                    elapsedSec: 1800,
+                    remainingSec: 2400
+                };
+            }
+
+            // =====================================================================
+            // 5. REAL-TIME KINEMATIC SIMULATION & DEAD-RECKONING
+            // =====================================================================
+            let trailSampleAccumulator = 0;
+
+            function updateKinematics(dtSeconds) {
+                if (state.isPaused) return;
+
+                trailSampleAccumulator += dtSeconds;
+                const recordTrail = trailSampleAccumulator >= 2.5;
+                if (recordTrail) trailSampleAccumulator = 0;
+
+                state.flights.forEach(f => {
+                    if (recordTrail) {
+                        if (!state.trailHistory[f.id]) state.trailHistory[f.id] = [];
+                        state.trailHistory[f.id].push({ lat: f.lat, lon: f.lon });
+                        if (state.trailHistory[f.id].length > 14) {
+                            state.trailHistory[f.id].shift();
+                        }
+                    }
+
+                    if (!state.isLiveApi) {
+                        if (f.category === 'MILITARY' && (f.callsign === 'BSON41' || f.callsign === 'AAC512')) {
+                            f.heading = (f.heading + 1.3 * dtSeconds) % 360;
+                        } else if (f.category === 'GA') {
+                            f.heading = (f.heading + 0.35 * dtSeconds) % 360;
+                        }
+                    }
+
+                    const distNM = (f.speedKts / 3600) * dtSeconds;
+                    const rad = f.heading * DEG_TO_RAD;
+                    const { dx, dy } = latLonToNM(f.lat, f.lon);
+                    const newDx = dx + Math.sin(rad) * distNM;
+                    const newDy = dy + Math.cos(rad) * distNM;
+                    const newPos = nmToLatLon(newDx, newDy);
+                    f.lat = newPos.lat;
+                    f.lon = newPos.lon;
+
+                    if (f.verticalRate !== 0) {
+                        f.altitude = Math.max(800, Math.min(43000, f.altitude + (f.verticalRate / 60) * dtSeconds));
+                        if (f.altitude >= 38000 && f.verticalRate > 0) f.verticalRate = 0;
+                        if (f.altitude <= 1500 && f.verticalRate < 0) f.verticalRate = 0;
+                    }
+
+                    f.elapsedSec += dtSeconds;
+                    if (f.remainingSec > 0) {
+                        f.remainingSec = Math.max(0, f.remainingSec - dtSeconds);
+                    }
+
+                    const distFromCenter = Math.sqrt(newDx * newDx + newDy * newDy);
+                    if (distFromCenter > 68) {
+                        const entryPos = nmToLatLon(-newDx * 0.92, -newDy * 0.92);
+                        f.lat = entryPos.lat;
+                        f.lon = entryPos.lon;
+                        state.trailHistory[f.id] = [];
+                    }
+                });
+            }
+
+            // =====================================================================
+            // 6. BULLETPROOF HTML5 CANVAS RADAR & 2D COLLISION-AVOIDANCE ENGINE
+            // =====================================================================
+            const canvas = document.getElementById('radarCanvas');
+            const ctx = canvas.getContext('2d');
+            let canvasWidth = 600;
+            let canvasHeight = 580;
+            let screenAircraftPositions = [];
+
+            function syncCanvasDimensions() {
+                const container = document.getElementById('radar-container');
+                const rect = container ? container.getBoundingClientRect() : { width: 0, height: 0 };
+                const targetW = rect.width > 50 ? Math.round(rect.width) : 600;
+                const targetH = rect.height > 50 ? Math.round(rect.height) : 560;
+                const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+                if (canvasWidth !== targetW || canvasHeight !== targetH || canvas.width !== targetW * dpr || canvas.height !== targetH * dpr) {
+                    canvasWidth = targetW;
+                    canvasHeight = targetH;
+                    canvas.width = targetW * dpr;
+                    canvas.height = targetH * dpr;
+                }
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            }
+
+            window.addEventListener('resize', syncCanvasDimensions);
+
+            function nmToCanvasXY(dxNM, dyNM) {
+                const cx = canvasWidth / 2;
+                const cy = canvasHeight / 2;
+                const maxRadiusPx = Math.max(80, Math.min(cx, cy) - 26);
+                const scale = maxRadiusPx / state.radarRangeNM;
+                return {
+                    x: cx + dxNM * scale,
+                    y: cy - dyNM * scale,
+                    scale
+                };
+            }
+
+            function getCategoryColor(category) {
+                if (category === 'MILITARY') return '#C084FC';
+                if (category === 'GA') return '#38BDF8';
+                return '#10B981';
+            }
+
+            function drawRoundedRectPath(c, x, y, w, h, r) {
+                const radius = Math.max(0, Math.min(r, w / 2, h / 2));
+                c.beginPath();
+                c.moveTo(x + radius, y);
+                c.lineTo(x + w - radius, y);
+                c.quadraticCurveTo(x + w, y, x + w, y + radius);
+                c.lineTo(x + w, y + h - radius);
+                c.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+                c.lineTo(x + radius, y + h);
+                c.quadraticCurveTo(x, y + h, x, y + h - radius);
+                c.lineTo(x, y + radius);
+                c.quadraticCurveTo(x, y, x + radius, y);
+                c.closePath();
+            }
+
+            function drawHaloText(c, text, x, y, fillStyle, font, haloWidth = 3.5) {
+                c.save();
+                c.font = font;
+                c.lineJoin = 'round';
+                c.miterLimit = 2;
+                c.strokeStyle = 'rgba(4, 9, 18, 0.95)';
+                c.lineWidth = haloWidth;
+                c.strokeText(text, x, y);
+                c.fillStyle = fillStyle;
+                c.fillText(text, x, y);
+                c.restore();
+            }
+
+            function boxesOverlap(a, b, pad = 4) {
+                return !(
+                    a.x + a.w + pad <= b.x ||
+                    b.x + b.w + pad <= a.x ||
+                    a.y + a.h + pad <= b.y ||
+                    b.y + b.h + pad <= a.y
+                );
+            }
+
+            function computeOverlapPenalty(candidate, occupiedBoxes, boundsW, boundsH) {
+                let penalty = 0;
+                const margin = 6;
+                if (candidate.x < margin) penalty += (margin - candidate.x) * 200;
+                if (candidate.y < margin) penalty += (margin - candidate.y) * 200;
+                if (candidate.x + candidate.w > boundsW - margin) {
+                    penalty += (candidate.x + candidate.w - (boundsW - margin)) * 200;
+                }
+                if (candidate.y + candidate.h > boundsH - margin) {
+                    penalty += (candidate.y + candidate.h - (boundsH - margin)) * 200;
+                }
+
+                const pad = 4;
+                for (let i = 0; i < occupiedBoxes.length; i++) {
+                    const b = occupiedBoxes[i];
+                    if (boxesOverlap(candidate, b, pad)) {
+                        const overlapX = Math.min(candidate.x + candidate.w + pad, b.x + b.w) - Math.max(candidate.x - pad, b.x);
+                        const overlapY = Math.min(candidate.y + candidate.h + pad, b.y + b.h) - Math.max(candidate.y - pad, b.y);
+                        const area = Math.max(1, overlapX) * Math.max(1, overlapY);
+                        penalty += (b.weight || 1) * (500 + area);
+                    }
+                }
+                return penalty;
+            }
+
+            function drawRadar() {
+                syncCanvasDimensions();
+
+                const cx = canvasWidth / 2;
+                const cy = canvasHeight / 2;
+                const maxRadiusPx = Math.max(80, Math.min(cx, cy) - 26);
+                const occupiedBoxes = [];
+
+                // 1. Background Radial Gradient
+                const bgGrad = ctx.createRadialGradient(cx, cy, 10, cx, cy, maxRadiusPx * 1.15);
+                bgGrad.addColorStop(0, '#091526');
+                bgGrad.addColorStop(0.7, '#050C17');
+                bgGrad.addColorStop(1, '#03070E');
+                ctx.fillStyle = bgGrad;
+                ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+
+                // Reserve UI overlay zones
+                occupiedBoxes.push({ x: 8, y: canvasHeight - 44, w: Math.min(350, canvasWidth - 16), h: 38, weight: 2 });
+                if (state.selectedId) {
+                    occupiedBoxes.push({ x: canvasWidth - 125, y: 8, w: 117, h: 34, weight: 2 });
+                }
+
+                // 2. Lat/Lon Grid
+                ctx.strokeStyle = 'rgba(30, 45, 71, 0.35)';
+                ctx.lineWidth = 1;
+                for (let lat = 50.0; lat <= 52.5; lat += 0.25) {
+                    const { dy } = latLonToNM(lat, DEVIZES.lon);
+                    const { y } = nmToCanvasXY(0, dy);
+                    if (y >= 0 && y <= canvasHeight) {
+                        ctx.beginPath();
+                        ctx.moveTo(0, y);
+                        ctx.lineTo(canvasWidth, y);
+                        ctx.stroke();
+                    }
+                }
+                for (let lon = -3.5; lon <= -0.5; lon += 0.5) {
+                    const { dx } = latLonToNM(DEVIZES.lat, lon);
+                    const { x } = nmToCanvasXY(dx, 0);
+                    if (x >= 0 && x <= canvasWidth) {
+                        ctx.beginPath();
+                        ctx.moveTo(x, 0);
+                        ctx.lineTo(x, canvasHeight);
+                        ctx.stroke();
+                    }
+                }
+
+                // 3. Airway Corridors
+                ctx.save();
+                ctx.setLineDash([4, 6]);
+                ctx.strokeStyle = 'rgba(6, 182, 212, 0.18)';
+                ctx.lineWidth = 1.2;
+                CORRIDORS.forEach(c => {
+                    const nm1 = latLonToNM(c.p1.lat, c.p1.lon);
+                    const nm2 = latLonToNM(c.p2.lat, c.p2.lon);
+                    const p1 = nmToCanvasXY(nm1.dx, nm1.dy);
+                    const p2 = nmToCanvasXY(nm2.dx, nm2.dy);
+                    ctx.beginPath();
+                    ctx.moveTo(p1.x, p1.y);
+                    ctx.lineTo(p2.x, p2.y);
+                    ctx.stroke();
+                });
+                ctx.restore();
+
+                // 4. Concentric Range Rings & 315° Pill Badges
+                const rings = [10, 25, 50, 75].filter(r => r <= state.radarRangeNM);
+                const ringLabelAngle = -135 * DEG_TO_RAD;
+
+                rings.forEach(rNM => {
+                    const rPx = (rNM / state.radarRangeNM) * maxRadiusPx;
+                    ctx.beginPath();
+                    ctx.arc(cx, cy, rPx, 0, Math.PI * 2);
+                    ctx.strokeStyle = rNM === 10 ? 'rgba(16, 185, 129, 0.36)' : 'rgba(16, 185, 129, 0.22)';
+                    ctx.lineWidth = rNM === state.radarRangeNM ? 1.5 : 1;
+                    ctx.stroke();
+
+                    const badgeText = `${rNM} NM`;
+                    ctx.font = '600 10px ui-monospace, SFMono-Regular, Menlo, monospace';
+                    const tw = ctx.measureText(badgeText).width;
+                    const bw = tw + 10;
+                    const bh = 16;
+                    const bx = cx + Math.cos(ringLabelAngle) * rPx - bw / 2;
+                    const by = cy + Math.sin(ringLabelAngle) * rPx - bh / 2;
+
+                    drawRoundedRectPath(ctx, bx, by, bw, bh, 4);
+                    ctx.fillStyle = 'rgba(6, 13, 22, 0.92)';
+                    ctx.fill();
+                    ctx.strokeStyle = 'rgba(16, 185, 129, 0.4)';
+                    ctx.lineWidth = 1;
+                    ctx.stroke();
+
+                    ctx.fillStyle = '#6EE7B7';
+                    ctx.fillText(badgeText, bx + 5, by + 11.5);
+                    occupiedBoxes.push({ x: bx, y: by, w: bw, h: bh, weight: 1.5 });
+                });
+
+                // 5. Compass Crosshairs & Cardinal Labels
+                ctx.strokeStyle = 'rgba(16, 185, 129, 0.14)';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(cx - maxRadiusPx, cy);
+                ctx.lineTo(cx + maxRadiusPx, cy);
+                ctx.moveTo(cx, cy - maxRadiusPx);
+                ctx.lineTo(cx, cy + maxRadiusPx);
+                ctx.stroke();
+
+                for (let deg = 0; deg < 360; deg += 15) {
+                    const rad = (deg - 90) * DEG_TO_RAD;
+                    const innerR = deg % 45 === 0 ? maxRadiusPx - 8 : maxRadiusPx - 4;
+                    ctx.beginPath();
+                    ctx.moveTo(cx + Math.cos(rad) * innerR, cy + Math.sin(rad) * innerR);
+                    ctx.lineTo(cx + Math.cos(rad) * maxRadiusPx, cy + Math.sin(rad) * maxRadiusPx);
+                    ctx.strokeStyle = deg % 90 === 0 ? 'rgba(16, 185, 129, 0.5)' : 'rgba(16, 185, 129, 0.25)';
+                    ctx.stroke();
+                }
+
+                ctx.textAlign = 'center';
+                const cardFont = '700 11px ui-monospace, SFMono-Regular, Menlo, monospace';
+                drawHaloText(ctx, 'N 360°', cx, cy - maxRadiusPx - 8, '#CBD5E1', cardFont);
+                drawHaloText(ctx, 'S 180°', cx, cy + maxRadiusPx + 17, '#CBD5E1', cardFont);
+                drawHaloText(ctx, 'W', cx - maxRadiusPx - 13, cy + 4, '#CBD5E1', cardFont);
+                drawHaloText(ctx, 'E', cx + maxRadiusPx + 13, cy + 4, '#CBD5E1', cardFont);
+                ctx.textAlign = 'left';
+
+                occupiedBoxes.push({ x: cx - 26, y: cy - maxRadiusPx - 20, w: 52, h: 16, weight: 2 });
+                occupiedBoxes.push({ x: cx - 26, y: cy + maxRadiusPx + 5, w: 52, h: 16, weight: 2 });
+
+                // 6. Rotating Radar Sweep Beam
+                if (!state.isPaused) {
+                    ctx.save();
+                    ctx.translate(cx, cy);
+                    ctx.rotate(state.sweepAngle);
+
+                    const sweepGrad = ctx.createLinearGradient(0, 0, maxRadiusPx, 0);
+                    sweepGrad.addColorStop(0, 'rgba(16, 185, 129, 0.15)');
+                    sweepGrad.addColorStop(1, 'rgba(16, 185, 129, 0.02)');
+
+                    ctx.beginPath();
+                    ctx.moveTo(0, 0);
+                    ctx.arc(0, 0, maxRadiusPx, -0.28, 0);
+                    ctx.closePath();
+                    ctx.fillStyle = sweepGrad;
+                    ctx.fill();
+
+                    ctx.beginPath();
+                    ctx.moveTo(0, 0);
+                    ctx.lineTo(maxRadiusPx, 0);
+                    ctx.strokeStyle = 'rgba(16, 185, 129, 0.38)';
+                    ctx.lineWidth = 1.5;
+                    ctx.stroke();
+                    ctx.restore();
+                }
+
+                // 7. Regional Landmarks & Airfields
+                LANDMARKS.forEach(lm => {
+                    const { dx, dy } = latLonToNM(lm.lat, lm.lon);
+                    const { x, y } = nmToCanvasXY(dx, dy);
+                    if (x < -30 || x > canvasWidth + 30 || y < -30 || y > canvasHeight + 30) return;
+
+                    if (lm.type === 'center') {
+                        ctx.beginPath();
+                        ctx.arc(x, y, 4.5, 0, Math.PI * 2);
+                        ctx.fillStyle = '#10B981';
+                        ctx.fill();
+
+                        ctx.beginPath();
+                        ctx.arc(x, y, 9, 0, Math.PI * 2);
+                        ctx.strokeStyle = 'rgba(16, 185, 129, 0.75)';
+                        ctx.lineWidth = 1.5;
+                        ctx.stroke();
+
+                        const font = '700 11px -apple-system, BlinkMacSystemFont, sans-serif';
+                        ctx.font = font;
+                        const tw = ctx.measureText('DEVIZES').width;
+                        drawHaloText(ctx, 'DEVIZES', x + 12, y + 4, '#ECFDF5', font, 4);
+                        occupiedBoxes.push({ x: x - 10, y: y - 10, w: tw + 24, h: 20, weight: 2.5 });
+                    } else if (lm.type === 'mil' || lm.type === 'airfield') {
+                        ctx.strokeStyle = lm.type === 'mil' ? 'rgba(192, 132, 252, 0.85)' : 'rgba(56, 189, 248, 0.75)';
+                        ctx.lineWidth = 1.5;
+                        ctx.strokeRect(x - 3.5, y - 3.5, 7, 7);
+
+                        const font = '600 10px ui-monospace, SFMono-Regular, Menlo, monospace';
+                        const color = lm.type === 'mil' ? '#E9D5FF' : '#BAE6FD';
+                        ctx.font = font;
+                        const tw = ctx.measureText(lm.name).width;
+                        drawHaloText(ctx, lm.name, x + 8, y + 3.5, color, font, 3.5);
+                        occupiedBoxes.push({ x: x - 5, y: y - 8, w: tw + 15, h: 16, weight: 2 });
+                    } else {
+                        ctx.fillStyle = 'rgba(148, 163, 184, 0.65)';
+                        ctx.beginPath();
+                        ctx.arc(x, y, 2.2, 0, Math.PI * 2);
+                        ctx.fill();
+
+                        const font = '500 10px -apple-system, BlinkMacSystemFont, sans-serif';
+                        ctx.font = font;
+                        const tw = ctx.measureText(lm.name).width;
+                        drawHaloText(ctx, lm.name, x + 6, y + 3.5, '#94A3B8', font, 3);
+                        occupiedBoxes.push({ x: x - 3, y: y - 7, w: tw + 11, h: 14, weight: 1.5 });
+                    }
+                });
+
+                // 8. Aircraft Rendering & Collision-Free Data Tag Placement
+                screenAircraftPositions = [];
+                const visibleFlights = getFilteredFlights();
+
+                const aircraftRenderList = visibleFlights.map(f => {
+                    const { dx, dy } = latLonToNM(f.lat, f.lon);
+                    const { x, y, scale } = nmToCanvasXY(dx, dy);
+                    const isSelected = f.id === state.selectedId;
+                    const isHovered = f.id === state.hoveredId;
+                    const color = getCategoryColor(f.category);
+
+                    screenAircraftPositions.push({ id: f.id, x, y, radius: 18 });
+                    occupiedBoxes.push({ x: x - 11, y: y - 11, w: 22, h: 22, weight: 4 });
+
+                    return { f, x, y, scale, isSelected, isHovered, color };
+                });
+
+                // Pass 8A: Trails, Vectors, Silhouettes
+                aircraftRenderList.forEach(({ f, x, y, scale, isSelected, isHovered, color }) => {
+                    const trail = state.trailHistory[f.id] || [];
+                    if (trail.length > 1) {
+                        ctx.beginPath();
+                        trail.forEach((pt, idx) => {
+                            const tNm = latLonToNM(pt.lat, pt.lon);
+                            const tXy = nmToCanvasXY(tNm.dx, tNm.dy);
+                            if (idx === 0) ctx.moveTo(tXy.x, tXy.y);
+                            else ctx.lineTo(tXy.x, tXy.y);
+                        });
+                        ctx.lineTo(x, y);
+                        ctx.strokeStyle = isSelected ? 'rgba(255, 255, 255, 0.55)' : `${color}44`;
+                        ctx.lineWidth = isSelected ? 2 : 1.2;
+                        ctx.stroke();
+                    }
+
+                    const predDistNM = (f.speedKts / 60) * 2;
+                    const hdgRad = f.heading * DEG_TO_RAD;
+                    const vx = x + Math.sin(hdgRad) * predDistNM * scale;
+                    const vy = y - Math.cos(hdgRad) * predDistNM * scale;
+
+                    ctx.beginPath();
+                    ctx.moveTo(x, y);
+                    ctx.lineTo(vx, vy);
+                    ctx.strokeStyle = isSelected ? '#FBBF24' : `${color}88`;
+                    ctx.lineWidth = isSelected ? 1.8 : 1;
+                    if (isSelected) ctx.setLineDash([3, 3]);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+
+                    if (isSelected || isHovered) {
+                        ctx.beginPath();
+                        ctx.arc(x, y, isSelected ? 15 : 12, 0, Math.PI * 2);
+                        ctx.strokeStyle = isSelected ? '#FBBF24' : '#FFFFFF';
+                        ctx.lineWidth = isSelected ? 2 : 1.2;
+                        ctx.stroke();
+
+                        if (isSelected) {
+                            ctx.fillStyle = 'rgba(251, 191, 36, 0.14)';
+                            ctx.fill();
+                        }
+                    }
+
+                    ctx.save();
+                    ctx.translate(x, y);
+                    ctx.rotate(hdgRad);
+                    ctx.fillStyle = isSelected ? '#FBBF24' : color;
+                    ctx.strokeStyle = '#040810';
+                    ctx.lineWidth = 1;
+
+                    if (f.category === 'MILITARY') {
+                        ctx.beginPath();
+                        ctx.moveTo(0, -8);
+                        ctx.lineTo(5, 0);
+                        ctx.lineTo(0, 8);
+                        ctx.lineTo(-5, 0);
+                        ctx.closePath();
+                        ctx.fill();
+                        ctx.stroke();
+                    } else if (f.category === 'GA') {
+                        ctx.beginPath();
+                        ctx.moveTo(0, -7);
+                        ctx.lineTo(6, 5);
+                        ctx.lineTo(0, 2);
+                        ctx.lineTo(-6, 5);
+                        ctx.closePath();
+                        ctx.fill();
+                        ctx.stroke();
+                    } else {
+                        ctx.beginPath();
+                        ctx.moveTo(0, -9);
+                        ctx.lineTo(2, -3);
+                        ctx.lineTo(9, 2);
+                        ctx.lineTo(9, 4);
+                        ctx.lineTo(2, 1);
+                        ctx.lineTo(2, 6);
+                        ctx.lineTo(5, 8);
+                        ctx.lineTo(5, 9.5);
+                        ctx.lineTo(0, 8);
+                        ctx.lineTo(-5, 9.5);
+                        ctx.lineTo(-5, 8);
+                        ctx.lineTo(-2, 6);
+                        ctx.lineTo(-2, 1);
+                        ctx.lineTo(-9, 4);
+                        ctx.lineTo(-9, 2);
+                        ctx.lineTo(-2, -3);
+                        ctx.closePath();
+                        ctx.fill();
+                        ctx.stroke();
+                    }
+                    ctx.restore();
+                });
+
+                // Pass 8B: Collision-Free Label Layout
+                const prioritized = [...aircraftRenderList].sort((a, b) => {
+                    if (a.isSelected !== b.isSelected) return a.isSelected ? -1 : 1;
+                    if (a.isHovered !== b.isHovered) return a.isHovered ? -1 : 1;
+                    return 0;
+                });
+
+                const candidateOffsets = [
+                    { ox: 16, oy: -22 },
+                    { ox: 16, oy: 8 },
+                    { ox: -16, oy: -22, alignLeft: true },
+                    { ox: -16, oy: 8, alignLeft: true },
+                    { ox: 0, oy: -38, centerX: true },
+                    { ox: 0, oy: 18, centerX: true },
+                    { ox: 34, oy: -38 },
+                    { ox: 34, oy: 22 },
+                    { ox: -34, oy: -38, alignLeft: true },
+                    { ox: -34, oy: 22, alignLeft: true },
+                    { ox: 48, oy: -10 },
+                    { ox: -48, oy: -10, alignLeft: true }
+                ];
+
+                const renderedLabels = [];
+
+                prioritized.forEach(item => {
+                    const { f, x, y, isSelected, isHovered } = item;
+
+                    if (state.labelMode === 'SELECTED' && !isSelected && !isHovered) {
+                        return;
+                    }
+
+                    const isCompact = state.labelMode === 'COMPACT' && !isSelected && !isHovered;
+                    const fl = Math.round(f.altitude / 100);
+                    const altStr = f.altitude >= 10000 ? `FL${fl}` : `${Math.round(f.altitude)}ft`;
+                    const line1 = f.callsign;
+                    const line2 = `${f.aircraftCode} • ${altStr} • ${Math.round(f.speedKts)}kt`;
+
+                    const font1 = '700 12px ui-monospace, SFMono-Regular, Menlo, monospace';
+                    const font2 = '500 11px ui-monospace, SFMono-Regular, Menlo, monospace';
+
+                    ctx.font = font1;
+                    const w1 = ctx.measureText(line1).width;
+                    ctx.font = font2;
+                    const w2 = isCompact ? 0 : ctx.measureText(line2).width;
+
+                    const padX = 8;
+                    const padY = 5;
+                    const maxAllowedW = Math.max(56, canvasWidth - 12);
+                    const boxW = Math.min(maxAllowedW, Math.max(w1, w2) + padX * 2);
+                    const boxH = isCompact ? (14 + padY * 2) : (14 + 14 + padY * 2 + 2);
+
+                    let bestBox = null;
+                    let bestPenalty = Infinity;
+
+                    for (let i = 0; i < candidateOffsets.length; i++) {
+                        const cand = candidateOffsets[i];
+                        let bx = x + cand.ox;
+                        if (cand.alignLeft) bx = x + cand.ox - boxW;
+                        else if (cand.centerX) bx = x - boxW / 2;
+                        let by = y + cand.oy;
+
+                        // Clamp candidate pill strictly inside [0, canvasWidth] and [0, canvasHeight]
+                        const minEdgePad = 6;
+                        if (bx + boxW > canvasWidth - minEdgePad) {
+                            bx = canvasWidth - minEdgePad - boxW;
+                        }
+                        if (bx < minEdgePad) {
+                            bx = minEdgePad;
+                        }
+                        if (by + boxH > canvasHeight - minEdgePad) {
+                            by = canvasHeight - minEdgePad - boxH;
+                        }
+                        if (by < minEdgePad) {
+                            by = minEdgePad;
+                        }
+
+                        const candidateRect = { x: bx, y: by, w: boxW, h: boxH, weight: 3 };
+                        const penalty = computeOverlapPenalty(candidateRect, occupiedBoxes, canvasWidth, canvasHeight) + (i * 2);
+
+                        if (penalty < bestPenalty) {
+                            bestPenalty = penalty;
+                            bestBox = candidateRect;
+                            if (penalty === i * 2) break;
+                        }
+                    }
+
+                    if (!bestBox) {
+                        const clampedX = Math.max(6, Math.min(canvasWidth - 6 - boxW, x + 12));
+                        const clampedY = Math.max(6, Math.min(canvasHeight - 6 - boxH, y - boxH / 2));
+                        bestBox = { x: clampedX, y: clampedY, w: boxW, h: boxH, weight: 3 };
+                    }
+
+                    occupiedBoxes.push(bestBox);
+                    renderedLabels.push({ item, box: bestBox, line1, line2, isCompact, font1, font2, padX, padY });
+                });
+
+                // Pass 8C: Render Leader Lines & Data Tag Pills
+                renderedLabels.reverse().forEach(({ item, box, line1, line2, isCompact, font1, font2, padX, padY }) => {
+                    const { x, y, isSelected, isHovered, color } = item;
+
+                    const anchorX = Math.max(box.x, Math.min(x, box.x + box.w));
+                    const anchorY = Math.max(box.y, Math.min(y, box.y + box.h));
+                    const distToAnchor = Math.hypot(anchorX - x, anchorY - y);
+
+                    if (distToAnchor > 9) {
+                        const ux = (anchorX - x) / distToAnchor;
+                        const uy = (anchorY - y) / distToAnchor;
+                        ctx.beginPath();
+                        ctx.moveTo(x + ux * 9, y + uy * 9);
+                        ctx.lineTo(anchorX, anchorY);
+                        ctx.strokeStyle = isSelected ? 'rgba(251, 191, 36, 0.85)' : 'rgba(148, 163, 184, 0.65)';
+                        ctx.lineWidth = 1;
+                        ctx.stroke();
+                    }
+
+                    drawRoundedRectPath(ctx, box.x, box.y, box.w, box.h, 6);
+                    ctx.fillStyle = isSelected ? 'rgba(15, 23, 42, 0.96)' : 'rgba(6, 13, 22, 0.90)';
+                    ctx.fill();
+
+                    ctx.strokeStyle = isSelected ? '#FBBF24' : isHovered ? '#38BDF8' : 'rgba(56, 189, 248, 0.38)';
+                    ctx.lineWidth = isSelected ? 1.5 : 1;
+                    ctx.stroke();
+
+                    ctx.fillStyle = isSelected ? '#FBBF24' : color;
+                    ctx.fillRect(box.x + 1, box.y + 5, 2.5, box.h - 10);
+
+                    ctx.font = font1;
+                    ctx.fillStyle = isSelected ? '#FDE68A' : '#F8FAFC';
+                    ctx.fillText(line1, box.x + padX + 2, box.y + padY + 11);
+
+                    if (!isCompact) {
+                        ctx.font = font2;
+                        ctx.fillStyle = isSelected ? '#FCD34D' : '#CBD5E1';
+                        ctx.fillText(line2, box.x + padX + 2, box.y + padY + 26);
+                    }
+                });
+            }
+
+            // =====================================================================
+            // 7. DOM UI RENDERING (TELEMETRY CARD & SECTOR TRAFFIC LIST)
+            // =====================================================================
+            function getFilteredFlights() {
+                return state.flights.filter(f => {
+                    if (state.filterCategory !== 'ALL' && f.category !== state.filterCategory) return false;
+                    if (state.searchQuery.trim() !== '') {
+                        const q = state.searchQuery.toLowerCase();
+                        const match =
+                            f.callsign.toLowerCase().includes(q) ||
+                            f.aircraftName.toLowerCase().includes(q) ||
+                            f.aircraftCode.toLowerCase().includes(q) ||
+                            f.operator.toLowerCase().includes(q) ||
+                            f.depCode.toLowerCase().includes(q) ||
+                            f.arrCode.toLowerCase().includes(q) ||
+                            f.depName.toLowerCase().includes(q) ||
+                            f.arrName.toLowerCase().includes(q);
+                        if (!match) return false;
+                    }
+                    return true;
+                });
+            }
+
+            function updateStatsAndDetails() {
+                document.getElementById('stat-total').textContent = state.flights.length;
+
+                if (state.flights.length > 0) {
+                    let closest = state.flights[0];
+                    let minDist = Infinity;
+                    let highest = state.flights[0];
+                    let milCount = 0;
+
+                    state.flights.forEach(f => {
+                        const { distNM } = getDistanceAndBearing(f.lat, f.lon);
+                        if (distNM < minDist) {
+                            minDist = distNM;
+                            closest = f;
+                        }
+                        if (f.altitude > highest.altitude) {
+                            highest = f;
+                        }
+                        if (f.category === 'MILITARY') milCount++;
+                    });
+
+                    document.getElementById('stat-closest').textContent = `${closest.callsign} (${minDist.toFixed(1)} NM)`;
+                    document.getElementById('stat-highest').textContent = `${highest.callsign} (${Math.round(highest.altitude).toLocaleString()} ft)`;
+                    document.getElementById('stat-military').textContent = `${milCount} Active`;
+                }
+
+                const selected = state.flights.find(f => f.id === state.selectedId);
+                const noSelEl = document.getElementById('no-selection-state');
+                const activeSelEl = document.getElementById('active-selection-state');
+                const clearBtn = document.getElementById('btn-clear-selection');
+
+                if (!selected) {
+                    noSelEl.classList.remove('hidden');
+                    activeSelEl.classList.add('hidden');
+                    clearBtn.classList.add('hidden');
+                    document.getElementById('det-hex').textContent = 'ICAO: --';
+                    return;
+                }
+
+                noSelEl.classList.add('hidden');
+                activeSelEl.classList.remove('hidden');
+                clearBtn.classList.remove('hidden');
+
+                const { distNM, bearing } = getDistanceAndBearing(selected.lat, selected.lon);
+                const dirStr = getCardinalDirection(bearing);
+
+                document.getElementById('det-callsign').textContent = selected.callsign;
+                document.getElementById('det-operator').textContent = `${selected.operator} • Reg: ${selected.registration}`;
+                document.getElementById('det-icao-type').textContent = selected.aircraftCode;
+                document.getElementById('det-distance').textContent = `${distNM.toFixed(1)} NM ${dirStr} of Devizes`;
+                document.getElementById('det-aircraft-name').textContent = selected.aircraftName;
+
+                const badge = document.getElementById('det-badge');
+                if (selected.category === 'MILITARY') {
+                    badge.textContent = 'MILITARY / MOD';
+                    badge.className = 'cat-badge cat-military';
+                } else if (selected.category === 'GA') {
+                    badge.textContent = 'GENERAL AVIATION';
+                    badge.className = 'cat-badge cat-ga';
+                } else {
+                    badge.textContent = 'COMMERCIAL';
+                    badge.className = 'cat-badge cat-commercial';
+                }
+
+                document.getElementById('det-dep-code').innerHTML = `${selected.depCode} <span>/ ${selected.depIcao}</span>`;
+                document.getElementById('det-dep-name').textContent = selected.depName;
+                document.getElementById('det-arr-code').innerHTML = `${selected.arrCode} <span>/ ${selected.arrIcao}</span>`;
+                document.getElementById('det-arr-name').textContent = selected.arrName;
+
+                const totalDur = selected.elapsedSec + selected.remainingSec;
+                const pct = totalDur > 0 ? Math.min(100, Math.max(5, (selected.elapsedSec / totalDur) * 100)) : 50;
+                document.getElementById('det-progress-bar').style.width = `${pct.toFixed(1)}%`;
+                document.getElementById('det-elapsed').textContent = formatDuration(selected.elapsedSec);
+                document.getElementById('det-remaining').textContent = formatDuration(selected.remainingSec);
+
+                document.getElementById('det-altitude').textContent = `${Math.round(selected.altitude).toLocaleString()} ft`;
+                const vrateEl = document.getElementById('det-vrate');
+                if (selected.verticalRate > 100) {
+                    vrateEl.textContent = `▲ +${Math.round(selected.verticalRate)} fpm`;
+                    vrateEl.style.color = '#34D399';
+                } else if (selected.verticalRate < -100) {
+                    vrateEl.textContent = `▼ ${Math.round(selected.verticalRate)} fpm`;
+                    vrateEl.style.color = '#FBBF24';
+                } else {
+                    vrateEl.textContent = '● Level Cruise';
+                    vrateEl.style.color = '#94A3B8';
+                }
+
+                const mph = Math.round(selected.speedKts * 1.15078);
+                document.getElementById('det-speed-kts').textContent = `${Math.round(selected.speedKts)} kts`;
+                document.getElementById('det-speed-mph').textContent = `${mph} mph`;
+
+                const hdgRounded = Math.round(selected.heading) % 360;
+                document.getElementById('det-heading').textContent = `${String(hdgRounded).padStart(3, '0')}° ${getCardinalDirection(hdgRounded)}`;
+                document.getElementById('det-coords').textContent = `${selected.lat.toFixed(2)}°N, ${Math.abs(selected.lon).toFixed(2)}°W`;
+
+                document.getElementById('det-squawk').textContent = selected.squawk;
+                document.getElementById('det-hex').textContent = `ICAO: ${selected.icao24}`;
+            }
+
+            function renderFlightList() {
+                const container = document.getElementById('aircraft-list-container');
+                const filtered = getFilteredFlights();
+                document.getElementById('list-count').textContent = filtered.length;
+
+                if (filtered.length === 0) {
+                    container.innerHTML = `<div style="text-align:center;padding:24px 10px;font-size:0.78rem;color:var(--text-muted);">No aircraft match the current filter in the Devizes sector.</div>`;
+                    return;
+                }
+
+                const sorted = [...filtered].sort((a, b) => {
+                    return getDistanceAndBearing(a.lat, a.lon).distNM - getDistanceAndBearing(b.lat, b.lon).distNM;
+                });
+
+                container.innerHTML = sorted.map(f => {
+                    const isSelected = f.id === state.selectedId;
+                    const { distNM, bearing } = getDistanceAndBearing(f.lat, f.lon);
+                    const dir = getCardinalDirection(bearing);
+                    const dotColor = f.category === 'MILITARY' ? '#C084FC' : f.category === 'GA' ? '#38BDF8' : '#10B981';
+
+                    return `
+                        <div class="flight-row ${isSelected ? 'selected' : ''}" data-flight-id="${f.id}">
+                            <div class="flight-row-top">
+                                <div class="flight-row-id">
+                                    <span class="dot" style="background:${dotColor};"></span>
+                                    <span class="flight-row-cs">${f.callsign}</span>
+                                    <span class="flight-row-type">${f.aircraftCode}</span>
+                                </div>
+                                <span class="flight-row-dist">${distNM.toFixed(1)} NM ${dir}</span>
+                            </div>
+                            <div class="flight-row-aircraft">
+                                ${f.aircraftName} • <span style="color:var(--text-muted);">${f.operator}</span>
+                            </div>
+                            <div class="flight-row-mid">
+                                <span class="flight-row-route">${f.depCode} → ${f.arrCode}</span>
+                                <span class="flight-row-kinematics">${Math.round(f.altitude).toLocaleString()} ft • ${Math.round(f.speedKts)} kts</span>
+                            </div>
+                            <div class="flight-row-times">
+                                <span>Elapsed: <strong>${formatDuration(f.elapsedSec)}</strong></span>
+                                <span>ETA Rem: <strong>${formatDuration(f.remainingSec)}</strong></span>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            function renderAll() {
+                updateStatsAndDetails();
+                renderFlightList();
+                try {
+                    drawRadar();
+                } catch (err) {
+                    console.error('Radar frame render error:', err);
+                }
+            }
+
+            function selectFlight(id) {
+                state.selectedId = id;
+                renderAll();
+            }
+
+            document.getElementById('aircraft-list-container').addEventListener('click', (e) => {
+                const row = e.target.closest('.flight-row');
+                if (row && row.dataset.flightId) {
+                    selectFlight(row.dataset.flightId);
+                }
+            });
+
+            // =====================================================================
+            // 8. CANVAS POINTER & TOUCH INTERACTIONS
+            // =====================================================================
+            function findTargetAtPoint(clientX, clientY) {
+                const rect = canvas.getBoundingClientRect();
+                const x = clientX - rect.left;
+                const y = clientY - rect.top;
+
+                let closestTarget = null;
+                let minDist = 22;
+
+                screenAircraftPositions.forEach(pos => {
+                    const d = Math.hypot(pos.x - x, pos.y - y);
+                    if (d < minDist) {
+                        minDist = d;
+                        closestTarget = pos;
+                    }
+                });
+                return { target: closestTarget, x, y };
+            }
+
+            canvas.addEventListener('mousemove', (e) => {
+                const { target, x, y } = findTargetAtPoint(e.clientX, e.clientY);
+                const tooltip = document.getElementById('radar-tooltip');
+
+                if (target) {
+                    state.hoveredId = target.id;
+                    canvas.style.cursor = 'pointer';
+                    const f = state.flights.find(fl => fl.id === target.id);
+                    if (f) {
+                        document.getElementById('tt-callsign').textContent = f.callsign;
+                        document.getElementById('tt-type').textContent = f.aircraftCode;
+                        document.getElementById('tt-alt').textContent = `${Math.round(f.altitude).toLocaleString()} ft`;
+                        document.getElementById('tt-spd').textContent = `${Math.round(f.speedKts)} kts`;
+                        document.getElementById('tt-rte').textContent = `${f.depCode} → ${f.arrCode}`;
+
+                        tooltip.classList.remove('hidden');
+                        tooltip.style.left = `${Math.min(canvasWidth - 180, Math.max(10, x + 14))}px`;
+                        tooltip.style.top = `${Math.min(canvasHeight - 95, Math.max(10, y - 20))}px`;
+                    }
+                } else {
+                    state.hoveredId = null;
+                    canvas.style.cursor = 'crosshair';
+                    tooltip.classList.add('hidden');
+                }
+            });
+
+            canvas.addEventListener('mouseleave', () => {
+                state.hoveredId = null;
+                document.getElementById('radar-tooltip').classList.add('hidden');
+            });
+
+            canvas.addEventListener('click', (e) => {
+                const { target } = findTargetAtPoint(e.clientX, e.clientY);
+                if (target) selectFlight(target.id);
+            });
+
+            canvas.addEventListener('touchstart', (e) => {
+                if (e.touches.length === 1) {
+                    const t = e.touches[0];
+                    const { target } = findTargetAtPoint(t.clientX, t.clientY);
+                    if (target) {
+                        e.preventDefault();
+                        selectFlight(target.id);
+                    }
+                }
+            }, { passive: false });
+
+            // =====================================================================
+            // 9. UI CONTROLS & BUTTON BINDINGS
+            // =====================================================================
+            document.getElementById('btn-label-mode').addEventListener('click', () => {
+                const modes = ['FULL', 'COMPACT', 'SELECTED'];
+                const labels = { FULL: 'Full', COMPACT: 'Compact', SELECTED: 'Selected Only' };
+                const nextIdx = (modes.indexOf(state.labelMode) + 1) % modes.length;
+                state.labelMode = modes[nextIdx];
+                document.getElementById('label-mode-text').textContent = labels[state.labelMode];
+                drawRadar();
+            });
+
+            document.querySelectorAll('.range-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.radarRangeNM = parseInt(btn.dataset.range, 10);
+                    document.querySelectorAll('.range-btn').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    document.getElementById('utc-range-label').textContent = `RANGE: ${state.radarRangeNM} NM RADIUS`;
+                    drawRadar();
+                });
+            });
+
+            document.querySelectorAll('.filter-pill').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.filterCategory = btn.dataset.filter;
+                    document.querySelectorAll('.filter-pill').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    renderAll();
+                });
+            });
+
+            document.getElementById('search-input').addEventListener('input', (e) => {
+                state.searchQuery = e.target.value;
+                renderAll();
+            });
+
+            document.getElementById('btn-clear-selection').addEventListener('click', () => {
+                state.selectedId = null;
+                renderAll();
+            });
+
+            document.getElementById('btn-toggle-pause').addEventListener('click', () => {
+                state.isPaused = !state.isPaused;
+                const btn = document.getElementById('btn-toggle-pause');
+                const textEl = document.getElementById('text-pause');
+                const indEl = document.getElementById('pause-indicator');
+
+                if (state.isPaused) {
+                    btn.classList.remove('btn-active');
+                    indEl.textContent = '▶';
+                    textEl.textContent = 'Paused';
+                } else {
+                    btn.classList.add('btn-active');
+                    indEl.textContent = '❚❚';
+                    textEl.textContent = 'Tracking Active';
+                    state.lastTickTime = performance.now();
+                }
+            });
+
+            document.getElementById('btn-mode-switch').addEventListener('click', () => {
+                if (state.isLiveApi) {
+                    activateSimulatedFeed();
+                } else {
+                    tryLiveOpenSkyFeed();
+                }
+            });
+
+            // =====================================================================
+            // 10. ANIMATION LOOP & IMMEDIATE STARTUP
+            // =====================================================================
+            let uiRefreshAccumulator = 0;
+
+            function mainLoop(now) {
+                try {
+                    const dt = Math.min(0.25, Math.max(0, (now - state.lastTickTime) / 1000));
+                    state.lastTickTime = now;
+
+                    if (!state.isPaused) {
+                        state.sweepAngle = (state.sweepAngle + dt * 0.85) % (Math.PI * 2);
+                        updateKinematics(dt);
+                    }
+
+                    drawRadar();
+
+                    uiRefreshAccumulator += dt;
+                    if (uiRefreshAccumulator >= 1.0) {
+                        uiRefreshAccumulator = 0;
+                        updateStatsAndDetails();
+                        renderFlightList();
+                        document.getElementById('utc-clock').textContent = new Date().toISOString().substring(11, 19) + ' UTC';
+                    }
+                } catch (err) {
+                    console.error('Animation loop safeguard caught error:', err);
+                }
+
+                requestAnimationFrame(mainLoop);
+            }
+
+            function initApp() {
+                document.getElementById('utc-clock').textContent = new Date().toISOString().substring(11, 19) + ' UTC';
+                activateSimulatedFeed();
+                state.lastTickTime = performance.now();
+                requestAnimationFrame(mainLoop);
+            }
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', initApp);
+            } else {
+                initApp();
+            }
+        })();
+    </script>
+</body>
+</html>
